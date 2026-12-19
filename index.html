@@ -4819,7 +4819,15 @@ return exports;
   };
 
   /* ------------------------------------------------------------ édition en place */
-  const ILOTS = '.ancre, .bloc-code-entete, .alerte-titre, sup.appel-note, .note-retour, .notes-bas-page-titre';
+  const ILOTS = '.bloc-code-entete, .alerte-titre, sup.appel-note, .notes-bas-page-titre';
+
+  /* L'ancre § des titres et le retour ↩ des notes sont générés au rendu et
+     posés en fin de bloc. Non éditables, ils y piègent le curseur : la frappe
+     s'écrit derrière eux, et Fin ou Maj+Fin sautent au bloc suivant (le texte
+     part alors dans le paragraphe d'après, ou celui-ci fusionne avec le titre).
+     Inutiles pendant l'écriture et ignorés par la sérialisation, ils sont
+     retirés en modification ; le rendu de sortie les recrée. */
+  const GENERES_FIN_DE_BLOC = '.ancre, .note-retour';
 
   const cmdExec = (nom, valeur) => {
     try { document.execCommand(nom, false, valeur); } catch (e) { /* commande non prise en charge */ }
@@ -4828,6 +4836,7 @@ return exports;
   const appliquerEdition = () => {
     article.setAttribute('contenteditable', 'true');
     article.setAttribute('spellcheck', 'true');
+    article.querySelectorAll(GENERES_FIN_DE_BLOC).forEach((el) => el.remove());
     article.querySelectorAll(ILOTS).forEach((el) => el.setAttribute('contenteditable', 'false'));
     article.querySelectorAll('li.tache input[type="checkbox"]').forEach((c) => c.removeAttribute('disabled'));
   };
@@ -4852,6 +4861,7 @@ return exports;
     }
     corps.classList.add('edition');
     appliquerEdition();
+    if (etat.pagination.actif) { recompterPages(); }
     cmdExec('styleWithCSS', false);
     cmdExec('defaultParagraphSeparator', 'p');
     majBoutonModifier();
@@ -4870,14 +4880,13 @@ return exports;
     article.removeAttribute('contenteditable');
     article.removeAttribute('spellcheck');
     majBoutonModifier();
-    if (sauver) {
-      rendre();
-      if (repere) {
-        const cible = document.getElementById(repere.element.id);
-        if (cible) { requestAnimationFrame(() => allerVersElement(cible, false)); }
-      }
-      notifier('Document verrouillé — modifications intégrées.');
+    // Le rendu recrée les ancres et retours de notes retirés pendant l'écriture.
+    rendre();
+    if (repere) {
+      const cible = document.getElementById(repere.element.id);
+      if (cible) { requestAnimationFrame(() => allerVersElement(cible, false)); }
     }
+    if (sauver) { notifier('Document verrouillé — modifications intégrées.'); }
   };
 
   let minuterieSerialisation = 0;
@@ -4972,7 +4981,7 @@ return exports;
         avant.selectNodeContents(titre);
         avant.setEnd(plage.endContainer, plage.endOffset);
         const tape = avant.toString();
-        const total = titre.textContent.replace(/§\s*$/, '').trimEnd();
+        const total = titre.textContent.trimEnd();
         if (tape.trimEnd().length >= total.length) {
           e.preventDefault();
           const p = document.createElement('p');
