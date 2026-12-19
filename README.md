@@ -28,10 +28,17 @@ Ouvrez la page, déposez un fichier `.md`, lisez-le comme un livre.
 
 ### Organiser
 
-- **Onglets** : chaque document ouvert garde sa place et sa position de lecture,
-  d'une session à l'autre (stockage local du navigateur).
+- **Panneau Documents** : les documents ouverts sont listés à gauche, au-dessus du
+  sommaire. Chacun garde sa position de lecture d'une session à l'autre (stockage local du
+  navigateur). Un point doré signale les modifications non exportées, et un filtre apparaît
+  au-delà de huit documents. Dans la barre du haut, le nom du document affiché ramène à la
+  liste.
 - Ouverture par sélecteur de fichiers ou **glisser-déposer** (plusieurs fichiers à la fois),
   bouton d'**actualisation** pour recharger un fichier modifié en dehors de Plume.
+- **Fichiers homonymes** : rouvrir un fichier déjà ouvert le met à jour (Chrome et Edge
+  reconnaissent le même fichier sur le disque). Si un autre fichier porte le même nom, Plume
+  demande s'il faut le remplacer ou l'ouvrir à côté, sous le nom « rapport.md (2) ». Les
+  modifications non exportées ne sont jamais écrasées sans confirmation.
 - **Front matter YAML** reconnu — il alimente la page de garde :
 
   ```yaml
