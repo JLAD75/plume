@@ -11,13 +11,18 @@ Ouvrez la page, déposez un fichier `.md`, lisez-le comme un livre.
 
 ### Lire
 
-- **Trois modes de lecture** : défilement continu, page simple, ou **double page** façon
-  livre ouvert — orientation portrait ou paysage, au choix.
+- **Quatre modes de lecture** : défilement continu, **pleine largeur**, page simple, ou
+  **double page** façon livre ouvert — orientation portrait ou paysage, au choix.
+- **Pleine largeur** : le document occupe tout l'espace libre de l'écran ; les longues
+  phrases et les tableaux larges s'y déploient sans défilement superflu.
 - **Un vrai livre** : page de garde (titre, auteur, date, statistiques), sommaire avec
   points de conduite et numéros de page cliquables, la couverture seule à l'ouverture,
   et un **tournage de page 3D** — recto et verso fidèles au contenu.
 - **Zoom « loupe »** (50 – 200 %) : on s'approche du document sans en changer la
   composition ; une page agrandie se déplace à la molette, comme dans un lecteur PDF.
+  En pleine largeur, le texte agrandi se recompose dans la largeur disponible.
+- **Recherche** (<kbd>Ctrl</kbd>+<kbd>F</kbd>) : occurrences surlignées dans tous les modes,
+  pages comprises, sans tenir compte des majuscules, des accents ni des ligatures.
 - Sommaire latéral avec suivi de la position de lecture, thème **sombre** (par défaut)
   ou clair, blocs de code et tableaux trop grands défilables à l'intérieur de la page.
 
@@ -71,10 +76,12 @@ ligne sanitisé, liens automatiques.
 | <kbd>Ctrl</kbd>+<kbd>E</kbd> | Modifier / verrouiller le document |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Télécharger le Markdown |
 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Imprimer en PDF |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Rechercher dans le document |
+| <kbd>Entrée</kbd> / <kbd>Maj</kbd>+<kbd>Entrée</kbd> (ou <kbd>F3</kbd> / <kbd>Maj</kbd>+<kbd>F3</kbd>) | Occurrence suivante / précédente |
 | <kbd>←</kbd> <kbd>→</kbd>, molette | Tourner les pages (modes page) |
 | <kbd>Début</kbd> / <kbd>Fin</kbd> | Première / dernière page |
 | <kbd>Ctrl</kbd>+molette | Zoom |
-| <kbd>Échap</kbd> | Verrouiller, fermer les panneaux |
+| <kbd>Échap</kbd> | Verrouiller, fermer la recherche et les panneaux |
 
 ## Vie privée
 
