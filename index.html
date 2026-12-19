@@ -560,7 +560,7 @@
 </style>
 <style id="css-app">
 /* ==========================================================================
-   Plume — chrome de l'atelier (barre, sommaire, pupitre, édition, pagination)
+   Plume — chrome de l'atelier (barre, volet, pupitre, édition, pagination)
    ========================================================================== */
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -618,57 +618,40 @@ button { font: inherit; }
   letter-spacing: 0.17em;
   color: var(--estompe);
 }
-.onglets {
+/* Document actif : son nom tient lieu d'onglet ; un clic ouvre la liste des
+   documents dans le volet. */
+.barre-document {
   display: flex;
   align-items: center;
-  gap: 3px;
   min-width: 0;
-  max-width: 44vw;
   margin-left: 0.4rem;
   padding-left: 0.9rem;
   border-left: 1px solid var(--filet-doux);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.onglets::-webkit-scrollbar { display: none; }
-.onglet {
-  flex: none;
+.document-courant {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: min(24rem, 34vw);
   height: 33px;
-  max-width: 13rem;
-  padding: 0 0.7rem;
-  border: 1px solid transparent;
+  padding: 0 0.75rem;
+  border: 1px solid var(--filet-doux);
   border-radius: 8px;
-  background: none;
-  color: var(--sourdine);
+  background: var(--carte);
+  color: var(--titre);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: border-color 0.12s ease, background 0.12s ease;
 }
-.onglet:hover { background: var(--survol); color: var(--titre); }
-.onglet.actif {
-  background: var(--carte);
-  border-color: var(--filet-doux);
-  color: var(--titre);
-}
-.onglet-fleuron { color: var(--or); font-size: 0.8rem; }
-.onglet-nom { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.onglet-fermer {
-  display: inline-grid;
-  place-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: -0.25rem;
-  border-radius: 4px;
-  color: var(--estompe);
-  font-size: 0.78rem;
-  line-height: 1;
-}
-.onglet-fermer:hover { background: var(--survol); color: var(--attention); }
+.document-courant:hover { border-color: var(--filet); background: var(--survol); }
+.document-courant svg { flex: none; width: 14px; height: 14px; color: var(--estompe); }
+.document-courant-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.document-courant-modifie[hidden] { display: none; }
+.document-courant[data-astuce]::after { right: auto; left: 0; }
+body.lecteur .document-courant { pointer-events: none; }
 .barre-fichier {
   display: flex;
   align-items: center;
@@ -728,8 +711,6 @@ body.lecteur #btn-ouvrir,
 body.lecteur #btn-actualiser,
 body.lecteur #btn-modifier,
 body.lecteur #menu-html { display: none; }
-body.lecteur .onglet { pointer-events: none; }
-body.lecteur .onglet-fermer { display: none; }
 
 /* Infobulles */
 [data-astuce]::after {
@@ -805,19 +786,25 @@ body.edition .barre-outils { display: flex; }
 .lettre-s { text-decoration: line-through; }
 
 /* --------------------------------------------------------------------------
-   Atelier : sommaire | page
+   Atelier : volet (documents ouverts, sommaire) | page
    -------------------------------------------------------------------------- */
 .atelier { flex: 1; display: flex; min-height: 0; position: relative; }
 
-.sommaire {
+.volet {
   flex: none;
   width: 258px;
-  overflow-y: auto;
-  padding: 1.6rem 1rem 2rem 1.15rem;
+  min-height: 0;
   border-right: 1px solid var(--filet-doux);
   display: none;
+  flex-direction: column;
 }
-body.sommaire-ouvert .sommaire { display: block; }
+body.volet-ouvert .volet { display: flex; }
+.volet-sommaire {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.3rem 1rem 2rem 1.15rem;
+}
 .sommaire-titre {
   font-size: 0.65rem;
   font-weight: 650;
@@ -827,7 +814,139 @@ body.sommaire-ouvert .sommaire { display: block; }
   margin: 0 0 0.8rem 0.75rem;
 }
 .sommaire-vide { font-size: 0.78rem; color: var(--estompe); margin: 0 0 0 0.75rem; font-style: italic; }
-.sommaire nav a {
+
+/* Documents ouverts : liste plafonnée, défilante, repliable ; filtre au-delà
+   de quelques documents. */
+.volet-documents {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 42%;
+  padding: 1rem 0.75rem 0.85rem 0.85rem;
+  border-bottom: 1px solid var(--filet-doux);
+}
+body.lecteur .volet-documents { display: none; }
+.volet-entete { display: flex; align-items: center; gap: 0.25rem; margin-bottom: 0.55rem; }
+.volet-documents.replie .volet-entete { margin-bottom: 0; }
+.volet-titre {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--estompe);
+  font-size: 0.65rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+.volet-titre:hover { color: var(--titre); background: var(--survol); }
+.volet-chevron { flex: none; width: 12px; height: 12px; transition: transform 0.15s ease; }
+.volet-documents.replie .volet-chevron { transform: rotate(-90deg); }
+.volet-compte {
+  min-width: 1.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 99px;
+  background: var(--survol);
+  color: var(--sourdine);
+  font-size: 0.65rem;
+  letter-spacing: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.volet-entete .btn { flex: none; width: 26px; height: 26px; border-radius: 6px; }
+.volet-entete .btn svg { width: 15px; height: 15px; }
+.documents-corps { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
+.volet-documents.replie .documents-corps { display: none; }
+.documents-filtre {
+  flex: none;
+  height: 29px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--filet-doux);
+  border-radius: 7px;
+  background: var(--carte);
+  color: var(--titre);
+  font: inherit;
+  font-size: 0.75rem;
+}
+.documents-filtre::placeholder { color: var(--estompe); }
+.documents-filtre:focus-visible { outline: none; border-color: color-mix(in srgb, var(--or) 50%, var(--filet)); }
+.documents-filtre[hidden] { display: none; }
+.documents-liste { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; }
+.documents-liste.deborde-haut { mask-image: linear-gradient(to bottom, transparent, #000 1.5rem); }
+.documents-liste.deborde-bas { mask-image: linear-gradient(to top, transparent, #000 1.5rem); }
+.documents-liste.deborde-haut.deborde-bas {
+  mask-image: linear-gradient(to bottom, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+}
+.documents-aucun { margin: 0.2rem 0.5rem; font-size: 0.75rem; font-style: italic; color: var(--estompe); }
+.document {
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  transition: background 0.12s ease;
+}
+.document + .document { margin-top: 1px; }
+.document:hover { background: var(--survol); }
+.document.actif { background: var(--or-teinte); }
+.document-ouvrir {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.38rem 0.4rem 0.38rem 0.5rem;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--sourdine);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.document:hover .document-ouvrir { color: var(--titre); }
+.document.actif .document-ouvrir { color: var(--or); font-weight: 600; }
+.document-icone { flex: none; width: 14px; height: 14px; color: var(--estompe); }
+.document-fleuron { flex: none; width: 14px; text-align: center; color: var(--or); font-size: 0.8rem; line-height: 1; }
+.document.actif .document-icone { color: var(--or); }
+.document-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.document-modifie, .document-courant-modifie {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--or);
+}
+.document-fermer {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 0.2rem;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--estompe);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+.document:hover .document-fermer, .document.actif .document-fermer, .document-fermer:focus-visible { opacity: 1; }
+.document-fermer:hover { background: var(--survol); color: var(--attention); }
+@media (hover: none) { .document-fermer { opacity: 1; } }
+
+#sommaire-nav a {
   display: block;
   padding: 0.3rem 0.75rem;
   border-left: 2px solid transparent;
@@ -841,10 +960,10 @@ body.sommaire-ouvert .sommaire { display: block; }
   white-space: nowrap;
   transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
 }
-.sommaire nav a:hover { color: var(--titre); background: var(--survol); }
-.sommaire nav a.niveau-2 { padding-left: 1.65rem; font-size: 0.78rem; }
-.sommaire nav a.niveau-3 { padding-left: 2.5rem; font-size: 0.75rem; }
-.sommaire nav a.suivi {
+#sommaire-nav a:hover { color: var(--titre); background: var(--survol); }
+#sommaire-nav a.niveau-2 { padding-left: 1.65rem; font-size: 0.78rem; }
+#sommaire-nav a.niveau-3 { padding-left: 2.5rem; font-size: 0.75rem; }
+#sommaire-nav a.suivi {
   color: var(--or);
   border-left-color: var(--or);
   background: var(--or-teinte);
@@ -1134,7 +1253,7 @@ body.mode-pagine .fleche-page { display: grid; }
 .fleche-prec { left: 1rem; }
 .fleche-suiv { right: 1rem; }
 @media (min-width: 1101px) {
-  body.sommaire-ouvert .fleche-prec { left: calc(258px + 1.1rem); }
+  body.volet-ouvert .fleche-prec { left: calc(258px + 1.1rem); }
 }
 
 /* --------------------------------------------------------------------------
@@ -1429,7 +1548,7 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
    Écrans étroits
    -------------------------------------------------------------------------- */
 @media (max-width: 1100px) {
-  .sommaire {
+  .volet {
     position: fixed;
     top: 53px;
     bottom: 0;
@@ -1443,8 +1562,8 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
 @media (max-width: 640px) {
   .marque-genre, .barre-fichier { display: none; }
   .barre { gap: 0.4rem; }
-  .onglets { max-width: none; flex: 1; }
-  .onglet { max-width: 9rem; }
+  .barre-document { flex: 1; }
+  .document-courant { max-width: none; }
   .fleche-page { display: none !important; }
   .recherche { left: 0.6rem; right: 0.6rem; }
   .recherche-champ { flex: 1; width: auto; }
@@ -1466,7 +1585,7 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
    -------------------------------------------------------------------------- */
 @media print {
   body { display: block; overflow: visible; background: #fff; }
-  .barre, .barre-outils, .sommaire, .pupitre, .fleche-page, .voile-depot, .notifications, .recherche {
+  .barre, .barre-outils, .volet, .pupitre, .fleche-page, .voile-depot, .notifications, .recherche {
     display: none !important;
   }
   ::highlight(plume-trouvailles), ::highlight(plume-trouvaille-active) { background-color: transparent; }
@@ -1498,7 +1617,7 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
 }
 </style>
 </head>
-<body class="sommaire-ouvert mode-continu">
+<body class="volet-ouvert mode-continu">
 
 <header class="barre">
   <div class="marque">
@@ -1506,7 +1625,13 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
     <span class="marque-nom">Plume</span>
     <span class="marque-genre">Studio Markdown</span>
   </div>
-  <div class="onglets" id="onglets" role="tablist" aria-label="Documents ouverts"></div>
+  <div class="barre-document">
+    <button class="document-courant" id="document-courant" type="button" data-astuce="Documents ouverts" aria-controls="volet-documents">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M15 3v4h4"/><path d="M9 13h6M9 17h4"/></svg>
+      <span class="document-courant-nom" id="document-courant-nom"></span>
+      <span class="document-courant-modifie" id="document-courant-modifie" title="Modifications non export&eacute;es" hidden></span>
+    </button>
+  </div>
   <div class="barre-fichier">
     <span id="stats" class="barre-stats"></span>
     <span class="pastille-edition">Modification</span>
@@ -1521,7 +1646,7 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
     <button class="btn" id="btn-modifier" data-astuce="Modifier le document — Ctrl+E" aria-label="Modifier le document" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
     </button>
-    <button class="btn actif" id="btn-sommaire" data-astuce="Sommaire" aria-label="Afficher le sommaire" aria-pressed="true">
+    <button class="btn actif" id="btn-volet" data-astuce="Panneau lat&eacute;ral" aria-label="Afficher le panneau lat&eacute;ral" aria-pressed="true" aria-controls="volet">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
     </button>
     <button class="btn" id="btn-rechercher" data-astuce="Rechercher — Ctrl+F" aria-label="Rechercher dans le document" aria-pressed="false" aria-controls="recherche">
@@ -1598,9 +1723,28 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
 </div>
 
 <div class="atelier">
-  <aside class="sommaire" id="sommaire">
-    <p class="sommaire-titre">Sommaire</p>
-    <nav id="sommaire-nav" aria-label="Sommaire du document"></nav>
+  <aside class="volet" id="volet" aria-label="Panneau lat&eacute;ral">
+    <section class="volet-documents" id="volet-documents" aria-label="Documents ouverts">
+      <div class="volet-entete">
+        <button class="volet-titre" id="documents-replier" type="button" aria-expanded="true" aria-controls="documents-corps">
+          <svg class="volet-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          <span>Documents</span>
+          <span class="volet-compte" id="documents-compte">1</span>
+        </button>
+        <button class="btn" id="documents-ouvrir" type="button" data-astuce="Ouvrir des fichiers — Ctrl+O" aria-label="Ouvrir des fichiers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <div class="documents-corps" id="documents-corps">
+        <input class="documents-filtre" id="documents-filtre" type="text" placeholder="Filtrer les documents" aria-label="Filtrer les documents ouverts" autocomplete="off" spellcheck="false" hidden>
+        <ul class="documents-liste" id="documents-liste" aria-label="Documents ouverts"></ul>
+        <p class="documents-aucun" id="documents-aucun" hidden>Aucun document ne correspond.</p>
+      </div>
+    </section>
+    <div class="volet-sommaire">
+      <p class="sommaire-titre">Sommaire</p>
+      <nav id="sommaire-nav" aria-label="Sommaire du document"></nav>
+    </div>
   </aside>
 
   <main class="page" id="page" tabindex="-1">
@@ -1683,10 +1827,7 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
   <div class="modale" role="dialog" aria-modal="true" aria-labelledby="modale-titre">
     <p class="modale-titre" id="modale-titre"></p>
     <p class="modale-message" id="modale-message"></p>
-    <div class="modale-actions">
-      <button class="bouton-secondaire" id="modale-annuler">Annuler</button>
-      <button class="bouton-principal" id="modale-confirmer">Confirmer</button>
-    </div>
+    <div class="modale-actions" id="modale-actions"></div>
   </div>
 </div>
 
@@ -1705,11 +1846,11 @@ Plume met en forme vos fichiers Markdown avec le soin d'un atelier d'édition : 
 
 Trois gestes suffisent :
 
-1. **Ouvrir** un ou plusieurs fichiers — bouton dossier, raccourci <kbd>Ctrl</kbd>+<kbd>O</kbd>, ou dépôt direct sur la fenêtre. Chaque document s'installe dans son propre onglet : on passe de l'un à l'autre d'un clic, et le bouton d'actualisation recharge depuis le disque un fichier modifié par ailleurs.
+1. **Ouvrir** un ou plusieurs fichiers — bouton dossier, raccourci <kbd>Ctrl</kbd>+<kbd>O</kbd>, ou dépôt direct sur la fenêtre. Chaque document rejoint la liste des documents ouverts : on passe de l'un à l'autre d'un clic, et le bouton d'actualisation recharge depuis le disque un fichier modifié par ailleurs.
 2. **Modifier** la page elle-même (<kbd>Ctrl</kbd>+<kbd>E</kbd>) : le document se déverrouille et s'édite en place, comme dans un traitement de texte.
 3. **Diffuser** le résultat : copie mise en forme pour Word ou Outlook, page HTML autonome, ou impression en PDF.
 
-Le sommaire, à gauche, est construit à partir des titres du document et suit votre position de lecture.
+Le panneau de gauche liste d'abord les **documents ouverts** — un point doré signale des modifications pas encore exportées, et un filtre apparaît quand ils se multiplient. Vient ensuite le **sommaire**, construit à partir des titres du document, qui suit votre position de lecture. Le nom du document affiché, dans la barre du haut, ramène à la liste. Rouvrir un fichier déjà ouvert le met à jour ; si un autre fichier porte le même nom, Plume demande s'il faut le remplacer ou l'ouvrir à côté.
 
 ### Choisir son mode de lecture
 
@@ -4277,8 +4418,23 @@ return exports;
     if (EXPORTATION) { return; }
     try { localStorage.setItem(cle, valeur); } catch (e) { /* stockage bloqué */ }
   };
+  /* Un document ouvert (onglet) est identifié par son id, jamais par son nom :
+     deux fichiers homonymes se distinguent par leur rang, « rapport.md (2) ». */
   const NOM_GUIDE = 'guide-plume.md';
-  const ongletCourant = () => etat.onglets.find((o) => o.nom === etat.ongletActif);
+  const ID_GUIDE = 'guide';
+  let compteurIds = 0;
+  const nouvelId = () => {
+    compteurIds += 1;
+    return 'doc-' + Date.now().toString(36) + '-' + compteurIds.toString(36);
+  };
+  const ongletParId = (id) => etat.onglets.find((o) => o.id === id);
+  const ongletCourant = () => ongletParId(etat.ongletActif);
+  const estGuide = (o) => !!o && o.id === ID_GUIDE;
+  const libelleDe = (o) => {
+    if (!o) { return ''; }
+    if (estGuide(o)) { return 'Guide'; }
+    return o.nom + (o.rang > 1 ? ' (' + o.rang + ')' : '');
+  };
 
   const persister = () => {
     const actif = ongletCourant();
@@ -4287,7 +4443,9 @@ return exports;
       actif.infoFichier = etat.infoFichier;
     }
     ecrire('plume:onglets', JSON.stringify(etat.onglets.map((o) => ({
+      id: o.id,
       nom: o.nom,
+      rang: o.rang || 1,
       contenu: o.contenu,
       contenuOrigine: o.contenuOrigine || '',
       infoFichier: o.infoFichier || null,
@@ -4635,7 +4793,7 @@ return exports;
           allerVersElement(t.element);
         }
         if (window.matchMedia && window.matchMedia('(max-width: 1100px)').matches) {
-          basculerSommaire(false);
+          basculerVolet(false);
         }
       });
       sommaireNav.appendChild(a);
@@ -4703,7 +4861,7 @@ return exports;
     const mots = (etat.contenu.match(/\S+/g) || []).length;
     const minutes = Math.max(1, Math.round(mots / 200));
     $('#stats').textContent = mots.toLocaleString('fr-FR') + ' mots · ' + minutes + ' min de lecture';
-    document.title = etat.nom + ' — Plume';
+    document.title = (libelleDe(ongletCourant()) || etat.nom) + ' — Plume';
   };
 
   /* -------------------------------------------------- sérialisation DOM → Markdown */
@@ -4886,6 +5044,7 @@ return exports;
       const cible = document.getElementById(repere.element.id);
       if (cible) { requestAnimationFrame(() => allerVersElement(cible, false)); }
     }
+    majDocuments();
     if (sauver) { notifier('Document verrouillé — modifications intégrées.'); }
   };
 
@@ -4897,6 +5056,7 @@ return exports;
       etat.contenu = serialiser();
       persister();
       actualiserStats();
+      majDocuments();
       if (etat.pagination.actif) { recompterPages(); }
     }, 700);
   });
@@ -5733,7 +5893,7 @@ return exports;
       (icone ? icone.outerHTML + '\n' : '') +
       $('#css-doc').outerHTML + '\n' +
       $('#css-app').outerHTML + '\n</head>\n' +
-      '<body class="sommaire-ouvert mode-continu">\n' +
+      '<body class="volet-ouvert mode-continu">\n' +
       '<script>window.PLUME_EXPORT=' + charge + ';<' + '/script>\n' +
       SQUELETTE_INITIAL + '\n</body>\n</html>\n';
   };
@@ -5752,89 +5912,215 @@ return exports;
     rafraichirContenu();
     const nomFichier = /\.(md|markdown|mdown|mkd|txt)$/i.test(etat.nom) ? etat.nom : etat.nom + '.md';
     telecharger(nomFichier, etat.contenu, 'text/markdown;charset=utf-8');
+    // Le Markdown téléchargé porte les modifications : elles sont exportées.
+    const actif = ongletCourant();
+    if (actif && !estGuide(actif)) {
+      actif.contenuOrigine = etat.contenu;
+      persister();
+      majDocuments();
+    }
     notifier('Fichier Markdown téléchargé.');
   };
 
-  /* ------------------------------------------------------------------- modale */
-  const confirmer = ({ titre, message, action = 'Confirmer' }) => new Promise((resoudre) => {
+  /* ------------------------------------------------------------------- modale
+     Fenêtre de choix : boutons décrits par { valeur, libelle, principal }.
+     Entrée active le bouton qui a le focus (le principal à l'ouverture), Échap
+     ou un clic sur le voile renvoie la valeur d'annulation. */
+  const demander = ({ titre, message, choix, annulation = null }) => new Promise((resoudre) => {
     const voile = $('#voile-modale');
+    const actions = $('#modale-actions');
     $('#modale-titre').textContent = titre;
     $('#modale-message').textContent = message;
-    const btnOui = $('#modale-confirmer');
-    const btnNon = $('#modale-annuler');
-    btnOui.textContent = action;
-    voile.hidden = false;
+    actions.textContent = '';
+    let principal = null;
     const clore = (valeur) => {
       voile.hidden = true;
-      btnOui.removeEventListener('click', surOui);
-      btnNon.removeEventListener('click', surNon);
       voile.removeEventListener('mousedown', surVoile);
       document.removeEventListener('keydown', surTouche, true);
+      actions.textContent = '';
       resoudre(valeur);
     };
-    const surOui = () => clore(true);
-    const surNon = () => clore(false);
-    const surVoile = (e) => { if (e.target === voile) { clore(false); } };
+    const surVoile = (e) => { if (e.target === voile) { clore(annulation); } };
     const surTouche = (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); clore(false); }
-      if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); clore(true); }
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        e.preventDefault();
+        clore(annulation);
+      } else if (e.key === 'Enter') {
+        e.stopPropagation();
+        e.preventDefault();
+        const focalise = actions.contains(document.activeElement) ? document.activeElement : null;
+        const cible = focalise || principal;
+        if (cible) { cible.click(); }
+      }
     };
-    btnOui.addEventListener('click', surOui);
-    btnNon.addEventListener('click', surNon);
+    choix.forEach((c) => {
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = c.principal ? 'bouton-principal' : 'bouton-secondaire';
+      bouton.textContent = c.libelle;
+      bouton.addEventListener('click', () => clore(c.valeur));
+      actions.appendChild(bouton);
+      if (c.principal) { principal = bouton; }
+    });
+    voile.hidden = false;
     voile.addEventListener('mousedown', surVoile);
     document.addEventListener('keydown', surTouche, true);
-    btnOui.focus();
+    (principal || actions.lastElementChild).focus();
   });
 
-  /* ------------------------------------------------------------------ onglets */
+  const confirmer = ({ titre, message, action = 'Confirmer' }) => demander({
+    titre,
+    message,
+    annulation: false,
+    choix: [{ valeur: false, libelle: 'Annuler' }, { valeur: true, libelle: action, principal: true }],
+  });
+
+  /* ---------------------------------------------------------------- documents
+     Chaque document ouvert est un onglet identifié par un identifiant interne :
+     deux fichiers du même nom peuvent coexister, le second s'affichant
+     « rapport.md (2) ». La liste vit dans le volet ; l'en-tête ne montre que
+     le document actif. */
   const contenuGuide = () => ($('#document-exemple').textContent || '').trim() + '\n';
+  const listeDocuments = $('#documents-liste');
+  const filtreDocuments = $('#documents-filtre');
+  const SEUIL_FILTRE = 8;
+
+  const contenuDe = (o) => (o.id === etat.ongletActif ? etat.contenu : o.contenu);
+  const estModifie = (o) => !!o && !estGuide(o) && contenuDe(o) !== o.contenuOrigine;
+  const normaliserTexte = (texte) => String(texte).replace(/\r\n?/g, '\n');
+  // « note 1 » trouve note-1.md : espaces, tirets, points et soulignés se valent.
+  const plierLibelle = (texte) => texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[\s._-]+/g, ' ');
 
   const majBoutonActualiser = () => {
     const actif = ongletCourant();
     const bouton = $('#btn-actualiser');
-    bouton.disabled = !actif || actif.nom === NOM_GUIDE || !actif.poignee;
-    bouton.setAttribute('data-astuce', bouton.disabled && actif && actif.nom !== NOM_GUIDE
+    bouton.disabled = !actif || estGuide(actif) || !actif.poignee;
+    bouton.setAttribute('data-astuce', bouton.disabled && actif && !estGuide(actif)
       ? 'Actualisation indisponible — rouvrez le fichier'
       : 'Recharger depuis le disque');
   };
 
-  const majOnglets = () => {
-    const bande = $('#onglets');
-    bande.textContent = '';
-    etat.onglets.forEach((o) => {
-      const onglet = document.createElement('button');
-      onglet.className = 'onglet' + (o.nom === etat.ongletActif ? ' actif' : '');
-      onglet.setAttribute('role', 'tab');
-      onglet.setAttribute('aria-selected', String(o.nom === etat.ongletActif));
-      onglet.title = o.nom;
-      if (o.nom === NOM_GUIDE) {
-        const fleuron = document.createElement('span');
-        fleuron.className = 'onglet-fleuron';
-        fleuron.textContent = '❦';
-        const nom = document.createElement('span');
-        nom.className = 'onglet-nom';
-        nom.textContent = 'Guide';
-        onglet.appendChild(fleuron);
-        onglet.appendChild(nom);
-      } else {
-        const nom = document.createElement('span');
-        nom.className = 'onglet-nom';
-        nom.textContent = o.nom;
-        const fermer = document.createElement('span');
-        fermer.className = 'onglet-fermer';
-        fermer.textContent = '✕';
-        fermer.setAttribute('role', 'button');
-        fermer.setAttribute('aria-label', 'Fermer « ' + o.nom + ' »');
-        fermer.addEventListener('click', (e) => {
-          e.stopPropagation();
-          fermerOnglet(o.nom);
-        });
-        onglet.appendChild(nom);
-        onglet.appendChild(fermer);
+  const infobulleDocument = (o) => {
+    const lignes = [estGuide(o) ? 'Guide de Plume' : o.nom];
+    if (o.infoFichier && o.infoFichier.modifieLe) {
+      lignes.push('Fichier modifié le ' + formaterDate(o.infoFichier.modifieLe));
+    }
+    if (estModifie(o)) { lignes.push('Modifications non exportées'); }
+    return lignes.join('\n');
+  };
+
+  const ICONE_DOCUMENT = '<svg class="document-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    + 'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M15 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M15 3v4h4"/></svg>';
+
+  /* Fondu sur le bord de la liste là où des documents sont cachés. */
+  const majDebordementListe = () => {
+    const l = listeDocuments;
+    l.classList.toggle('deborde-haut', l.scrollTop > 2);
+    l.classList.toggle('deborde-bas', l.scrollTop + l.clientHeight < l.scrollHeight - 2);
+  };
+  listeDocuments.addEventListener('scroll', majDebordementListe, { passive: true });
+
+  /* Garde l'entrée active visible dans la liste, sans faire défiler la page. */
+  const montrerEntreeActive = () => {
+    const entree = listeDocuments.querySelector('.document.actif');
+    if (entree && listeDocuments.clientHeight) {
+      const haut = entree.offsetTop - listeDocuments.offsetTop;
+      if (haut < listeDocuments.scrollTop) {
+        listeDocuments.scrollTop = haut;
+      } else if (haut + entree.offsetHeight > listeDocuments.scrollTop + listeDocuments.clientHeight) {
+        listeDocuments.scrollTop = haut + entree.offsetHeight - listeDocuments.clientHeight;
       }
-      onglet.addEventListener('click', () => activerOnglet(o.nom));
-      bande.appendChild(onglet);
+    }
+    majDebordementListe();
+  };
+
+  const majDocuments = () => {
+    const total = etat.onglets.length;
+    $('#documents-compte').textContent = String(total);
+    const avecFiltre = total > SEUIL_FILTRE;
+    if (!avecFiltre && filtreDocuments.value) { filtreDocuments.value = ''; }
+    filtreDocuments.hidden = !avecFiltre;
+    const filtre = plierLibelle(filtreDocuments.value.trim());
+    const focusDansListe = listeDocuments.contains(document.activeElement)
+      ? document.activeElement.closest('.document') && document.activeElement.closest('.document').dataset.id
+      : null;
+    listeDocuments.textContent = '';
+    let visibles = 0;
+    etat.onglets.forEach((o) => {
+      const libelle = libelleDe(o);
+      if (filtre && !plierLibelle(libelle).includes(filtre)) { return; }
+      visibles += 1;
+      const actif = o.id === etat.ongletActif;
+      const modifie = estModifie(o);
+      const entree = document.createElement('li');
+      entree.className = 'document' + (actif ? ' actif' : '') + (modifie ? ' modifie' : '');
+      entree.dataset.id = o.id;
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = 'document-ouvrir';
+      bouton.title = infobulleDocument(o);
+      bouton.setAttribute('aria-label', libelle + (modifie ? ' — modifications non exportées' : ''));
+      if (actif) { bouton.setAttribute('aria-current', 'true'); }
+      if (estGuide(o)) {
+        const fleuron = document.createElement('span');
+        fleuron.className = 'document-fleuron';
+        fleuron.setAttribute('aria-hidden', 'true');
+        fleuron.textContent = '❦';
+        bouton.appendChild(fleuron);
+      } else {
+        bouton.insertAdjacentHTML('beforeend', ICONE_DOCUMENT);
+      }
+      const nom = document.createElement('span');
+      nom.className = 'document-nom';
+      nom.textContent = libelle;
+      bouton.appendChild(nom);
+      if (modifie) {
+        const marque = document.createElement('span');
+        marque.className = 'document-modifie';
+        marque.setAttribute('aria-hidden', 'true');
+        bouton.appendChild(marque);
+      }
+      bouton.addEventListener('click', (e) => {
+        activerOnglet(o.id);
+        if (ecranEtroit()) { basculerVolet(false); }
+        // À la souris, on rend la main à la page pour lire au clavier.
+        if (e.detail > 0) { page.focus({ preventScroll: true }); }
+      });
+      bouton.addEventListener('auxclick', (e) => {
+        if (e.button === 1) {
+          e.preventDefault();
+          fermerOnglet(o.id);
+        }
+      });
+      entree.appendChild(bouton);
+      if (!estGuide(o) && !EXPORTATION) {
+        const fermer = document.createElement('button');
+        fermer.type = 'button';
+        fermer.className = 'document-fermer';
+        fermer.textContent = '✕';
+        fermer.title = 'Fermer';
+        fermer.setAttribute('aria-label', 'Fermer « ' + libelle + ' »');
+        fermer.addEventListener('click', () => fermerOnglet(o.id));
+        entree.appendChild(fermer);
+      }
+      listeDocuments.appendChild(entree);
     });
+    $('#documents-aucun').hidden = visibles > 0;
+    if (focusDansListe) {
+      const retour = listeDocuments.querySelector('.document[data-id="' + CSS.escape(focusDansListe) + '"] .document-ouvrir');
+      if (retour) { retour.focus({ preventScroll: true }); }
+    }
+    montrerEntreeActive();
+
+    const courant = ongletCourant();
+    const libelleCourant = libelleDe(courant);
+    $('#document-courant-nom').textContent = libelleCourant;
+    $('#document-courant-modifie').hidden = !estModifie(courant);
+    $('#document-courant').setAttribute('aria-label',
+      'Document actif : ' + libelleCourant + '. Afficher les documents ouverts');
     majBoutonActualiser();
   };
 
@@ -5846,18 +6132,18 @@ return exports;
       : { defilement: page.scrollTop };
   };
 
-  const activerOnglet = (nom, options = {}) => {
-    if (nom === etat.ongletActif && !options.forcer) { return; }
+  const activerOnglet = (id, options = {}) => {
+    if (id === etat.ongletActif && !options.forcer) { return; }
     if (corps.classList.contains('edition')) { quitterEdition(true); }
     const precedent = ongletCourant();
-    if (precedent && precedent.nom !== nom) {
+    if (precedent && precedent.id !== id) {
       sauvegarderPosition();
       precedent.contenu = etat.contenu;
       precedent.infoFichier = etat.infoFichier;
     }
-    const onglet = etat.onglets.find((o) => o.nom === nom);
+    const onglet = ongletParId(id);
     if (!onglet) { return; }
-    etat.ongletActif = nom;
+    etat.ongletActif = id;
     etat.contenu = onglet.contenu;
     etat.nom = onglet.nom;
     etat.infoFichier = onglet.infoFichier || null;
@@ -5866,66 +6152,161 @@ return exports;
     if (!etat.pagination.actif) {
       page.scrollTop = (onglet.position && onglet.position.defilement) || 0;
     }
-    majOnglets();
+    majDocuments();
     persister();
   };
 
-  const ouvrirDocument = (nom, texte, options = {}) => {
-    const contenu = String(texte).replace(/\r\n/g, '\n');
-    let onglet = etat.onglets.find((o) => o.nom === nom);
-    const info = options.modifieLe ? { modifieLe: options.modifieLe } : null;
-    if (onglet) {
-      onglet.contenu = contenu;
-      onglet.contenuOrigine = contenu;
-      onglet.infoFichier = info;
-      onglet.position = null;
-      if (options.poignee) { onglet.poignee = options.poignee; }
-    } else {
-      onglet = {
-        nom,
-        contenu,
-        contenuOrigine: contenu,
-        infoFichier: info,
-        poignee: options.poignee || null,
-        position: null,
-      };
-      etat.onglets.push(onglet);
-    }
-    activerOnglet(nom, { forcer: true });
+  /* Nouveau document : il prend le plus petit rang libre parmi ses homonymes. */
+  const ajouterOnglet = (nom, contenu, { poignee = null, modifieLe = null } = {}) => {
+    const pris = new Set(etat.onglets.filter((o) => !estGuide(o) && o.nom === nom).map((o) => o.rang || 1));
+    let rang = 1;
+    while (pris.has(rang)) { rang += 1; }
+    const onglet = {
+      id: nouvelId(),
+      nom,
+      rang,
+      contenu,
+      contenuOrigine: contenu,
+      infoFichier: modifieLe ? { modifieLe } : null,
+      poignee,
+      position: null,
+    };
+    etat.onglets.push(onglet);
+    activerOnglet(onglet.id, { forcer: true });
+    return onglet;
   };
 
-  const fermerOnglet = async (nom) => {
+  const remplacerContenu = (onglet, contenu, { poignee = null, modifieLe = null } = {}) => {
+    // Sortir d'abord de la modification : sa sauvegarde écraserait le nouveau contenu.
+    if (corps.classList.contains('edition')) { quitterEdition(true); }
+    onglet.contenu = contenu;
+    onglet.contenuOrigine = contenu;
+    onglet.infoFichier = modifieLe ? { modifieLe } : null;
+    onglet.position = null;
+    if (poignee) { onglet.poignee = poignee; }
+    activerOnglet(onglet.id, { forcer: true });
+  };
+
+  const chercherMemeFichier = async (onglets, poignee) => {
+    if (!poignee || typeof poignee.isSameEntry !== 'function') { return null; }
+    for (const o of onglets) {
+      if (o.poignee) {
+        try {
+          if (await o.poignee.isSameEntry(poignee)) { return o; }
+        } catch (e) { /* poignée périmée */ }
+      }
+    }
+    return null;
+  };
+
+  /* Ouverture d'un fichier. Un homonyme déjà ouvert n'est jamais écrasé en
+     silence : même fichier sur le disque (Chrome, Edge) et onglet intact →
+     mise à jour ; contenu identique → on rejoint l'onglet ; sinon, on demande. */
+  const ouvrirFichier = async (nom, texte, options = {}) => {
+    const contenu = normaliserTexte(texte);
+    if (corps.classList.contains('edition')) { quitterEdition(true); }
+    const homonymes = etat.onglets.filter((o) => !estGuide(o) && o.nom === nom);
+    if (!homonymes.length) {
+      notifier('« ' + libelleDe(ajouterOnglet(nom, contenu, options)) + ' » ouvert.');
+      return;
+    }
+    const memeFichier = await chercherMemeFichier(homonymes, options.poignee);
+    const identique = homonymes.find((o) => contenuDe(o) === contenu);
+    if (identique) {
+      if (options.poignee && !identique.poignee) { identique.poignee = options.poignee; }
+      activerOnglet(identique.id);
+      majDocuments();
+      notifier('« ' + libelleDe(identique) + ' » est déjà ouvert' + (memeFichier === identique ? ' et à jour.' : '.'));
+      return;
+    }
+    const cible = memeFichier || homonymes.find((o) => o.id === etat.ongletActif) || homonymes[0];
+    const modifie = estModifie(cible);
+    if (memeFichier && !modifie) {
+      remplacerContenu(cible, contenu, options);
+      notifier('« ' + libelleDe(cible) + ' » mis à jour depuis le disque.');
+      return;
+    }
+    const lignes = [memeFichier
+      ? 'C\'est le même fichier, dans une version différente de celle affichée.'
+      : 'Le fichier choisi porte le même nom mais son contenu diffère : nouvelle version, ou autre document ?'];
+    if (homonymes.length > 1) { lignes.push('« Remplacer » agit sur « ' + libelleDe(cible) + ' ».'); }
+    if (modifie) { lignes.push('Cet onglet contient des modifications non exportées : le remplacer les perdrait.'); }
+    const choix = await demander({
+      titre: '« ' + nom + ' » est déjà ouvert',
+      message: lignes.join('\n'),
+      annulation: 'annuler',
+      choix: [
+        { valeur: 'annuler', libelle: 'Annuler' },
+        { valeur: 'cote', libelle: 'Ouvrir à côté', principal: modifie },
+        { valeur: 'remplacer', libelle: 'Remplacer', principal: !modifie },
+      ],
+    });
+    if (choix === 'remplacer') {
+      remplacerContenu(cible, contenu, options);
+      notifier('« ' + libelleDe(cible) + ' » remplacé par le fichier choisi.');
+    } else if (choix === 'cote') {
+      const onglet = ajouterOnglet(nom, contenu, options);
+      notifier('« ' + libelleDe(onglet) + ' » ouvert à côté de « ' + libelleDe(cible) + ' ».');
+    }
+  };
+
+  /* Les ouvertures passent une à une : une question sur un homonyme ne doit
+     pas en croiser une autre, ni voir la liste changer sous elle. */
+  let fileOuvertures = Promise.resolve();
+  const planifierOuverture = (lire, nomAffiche) => {
+    fileOuvertures = fileOuvertures
+      .then(async () => {
+        const { nom, texte, options } = await lire();
+        await ouvrirFichier(nom, texte, options);
+      })
+      .catch(() => { notifier('Ouverture impossible' + (nomAffiche ? ' de « ' + nomAffiche + ' »' : '') + '.'); });
+    return fileOuvertures;
+  };
+  const lireFichier = (fichier, poignee = null) => async () => ({
+    nom: fichier.name,
+    texte: await fichier.text(),
+    options: { poignee, modifieLe: fichier.lastModified },
+  });
+  const lirePoignee = (poignee) => async () => {
+    const fichier = await poignee.getFile();
+    return lireFichier(fichier, poignee)();
+  };
+
+  const fermerOnglet = async (id) => {
     if (EXPORTATION) { return; }
-    const onglet = etat.onglets.find((o) => o.nom === nom);
-    if (!onglet || nom === NOM_GUIDE) { return; }
-    const contenuActuel = nom === etat.ongletActif ? etat.contenu : onglet.contenu;
-    if (contenuActuel !== onglet.contenuOrigine) {
+    const onglet = ongletParId(id);
+    if (!onglet || estGuide(onglet)) { return; }
+    const libelle = libelleDe(onglet);
+    if (estModifie(onglet)) {
       const accord = await confirmer({
-        titre: 'Fermer « ' + nom + ' » ?',
-        message: 'Les modifications apportées dans Plume n\'ont pas été exportées.\nElles seront perdues à la fermeture de l\'onglet.',
+        titre: 'Fermer « ' + libelle + ' » ?',
+        message: 'Les modifications apportées dans Plume n\'ont pas été exportées.\nElles seront perdues à la fermeture du document.',
         action: 'Fermer',
       });
       if (!accord) { return; }
     }
     const index = etat.onglets.indexOf(onglet);
+    if (index < 0) { return; }
+    if (etat.ongletActif === id && corps.classList.contains('edition')) { quitterEdition(false); }
     etat.onglets.splice(index, 1);
-    if (etat.ongletActif === nom) {
+    if (etat.ongletActif === id) {
       const repli = etat.onglets[Math.max(0, index - 1)] || etat.onglets[0];
       etat.ongletActif = '';
-      activerOnglet(repli.nom, { forcer: true });
+      activerOnglet(repli.id, { forcer: true });
     } else {
-      majOnglets();
+      majDocuments();
       persister();
     }
-    notifier('« ' + nom + ' » fermé.');
+    notifier('« ' + libelle + ' » fermé.');
   };
 
   const actualiserDocument = async () => {
     const onglet = ongletCourant();
     if (!onglet || !onglet.poignee) { return; }
-    if (etat.contenu !== onglet.contenuOrigine) {
+    if (corps.classList.contains('edition')) { quitterEdition(true); }
+    if (estModifie(onglet)) {
       const accord = await confirmer({
-        titre: 'Actualiser « ' + onglet.nom + ' » ?',
+        titre: 'Actualiser « ' + libelleDe(onglet) + ' » ?',
         message: 'La version du disque remplacera les modifications apportées dans Plume.',
         action: 'Actualiser',
       });
@@ -5934,8 +6315,8 @@ return exports;
     try {
       const fichier = await onglet.poignee.getFile();
       const texte = await fichier.text();
-      ouvrirDocument(onglet.nom, texte, { poignee: onglet.poignee, modifieLe: fichier.lastModified });
-      notifier('« ' + onglet.nom + ' » actualisé depuis le disque.');
+      remplacerContenu(onglet, normaliserTexte(texte), { modifieLe: fichier.lastModified });
+      notifier('« ' + libelleDe(onglet) + ' » actualisé depuis le disque.');
     } catch (e) {
       notifier('Actualisation impossible — le fichier est-il toujours accessible ?');
     }
@@ -5950,14 +6331,11 @@ return exports;
   const ouvrirFichiers = async () => {
     if (EXPORTATION) { return; }
     if (window.showOpenFilePicker) {
+      let poignees = [];
       try {
-        const poignees = await window.showOpenFilePicker({ multiple: true, types: TYPES_FICHIERS });
-        for (const poignee of poignees) {
-          const fichier = await poignee.getFile();
-          ouvrirDocument(fichier.name, await fichier.text(), { poignee, modifieLe: fichier.lastModified });
-          notifier('« ' + fichier.name + ' » ouvert.');
-        }
+        poignees = await window.showOpenFilePicker({ multiple: true, types: TYPES_FICHIERS });
       } catch (e) { /* sélection annulée */ }
+      poignees.forEach((poignee) => planifierOuverture(lirePoignee(poignee), poignee.name));
     } else {
       entreeFichier.click();
     }
@@ -5965,12 +6343,7 @@ return exports;
 
   const entreeFichier = $('#entree-fichier');
   entreeFichier.addEventListener('change', () => {
-    [...entreeFichier.files].forEach((fichier) => {
-      fichier.text().then((texte) => {
-        ouvrirDocument(fichier.name, texte, { modifieLe: fichier.lastModified });
-        notifier('« ' + fichier.name + ' » ouvert.');
-      });
-    });
+    [...entreeFichier.files].forEach((fichier) => planifierOuverture(lireFichier(fichier), fichier.name));
     entreeFichier.value = '';
   });
 
@@ -5994,34 +6367,33 @@ return exports;
     if (EXPORTATION) { return; }
     const objets = e.dataTransfer.items ? [...e.dataTransfer.items] : [];
     if (objets.length && objets[0].getAsFileSystemHandle) {
-      // Les poignées doivent être demandées pendant l'événement lui-même.
+      // Les poignées doivent être demandées pendant l'événement lui-même ;
+      // l'ordre de dépôt est conservé dans la file d'ouverture.
       const promesses = objets
         .filter((objet) => objet.kind === 'file')
         .map((objet) => objet.getAsFileSystemHandle());
       promesses.forEach((promesse) => {
-        promesse.then(async (poignee) => {
-          if (!poignee || poignee.kind !== 'file') { return; }
-          const fichier = await poignee.getFile();
-          ouvrirDocument(fichier.name, await fichier.text(), { poignee, modifieLe: fichier.lastModified });
-          notifier('« ' + fichier.name + ' » ouvert.');
-        }).catch(() => { /* poignée refusée */ });
-      });
-    } else {
-      [...e.dataTransfer.files].forEach((fichier) => {
-        fichier.text().then((texte) => {
-          ouvrirDocument(fichier.name, texte, { modifieLe: fichier.lastModified });
-          notifier('« ' + fichier.name + ' » ouvert.');
+        planifierOuverture(async () => {
+          const poignee = await promesse;
+          if (!poignee || poignee.kind !== 'file') { throw new Error('pas un fichier'); }
+          return lirePoignee(poignee)();
         });
       });
+    } else {
+      [...e.dataTransfer.files].forEach((fichier) => planifierOuverture(lireFichier(fichier), fichier.name));
     }
   });
 
-  /* ------------------------------------------------------------------ panneaux */
-  const basculerSommaire = (force) => {
-    const ouvert = corps.classList.toggle('sommaire-ouvert', force);
-    $('#btn-sommaire').classList.toggle('actif', ouvert);
-    $('#btn-sommaire').setAttribute('aria-pressed', String(ouvert));
+  /* ------------------------------------------------------------------- volet */
+  const ecranEtroit = () => !!(window.matchMedia && window.matchMedia('(max-width: 1100px)').matches);
+
+  const basculerVolet = (force) => {
+    const ouvert = corps.classList.toggle('volet-ouvert', force);
+    $('#btn-volet').classList.toggle('actif', ouvert);
+    $('#btn-volet').setAttribute('aria-pressed', String(ouvert));
+    // Clé historique : la préférence date du temps où le volet n'était qu'un sommaire.
     ecrire('plume:sommaire', ouvert ? '1' : '0');
+    if (ouvert) { requestAnimationFrame(montrerEntreeActive); }
     if (etat.pagination.actif) {
       requestAnimationFrame(() => {
         const memoire = etat.pagination.vue;
@@ -6030,6 +6402,77 @@ return exports;
       });
     }
   };
+
+  const replierDocuments = (replie) => {
+    $('#volet-documents').classList.toggle('replie', replie);
+    $('#documents-replier').setAttribute('aria-expanded', String(!replie));
+    ecrire('plume:documents-replies', replie ? '1' : '0');
+    if (!replie) { requestAnimationFrame(montrerEntreeActive); }
+  };
+
+  /* Le nom du document actif, dans l'en-tête, mène à la liste des documents. */
+  const montrerDocuments = () => {
+    if (!corps.classList.contains('volet-ouvert')) { basculerVolet(true); }
+    replierDocuments(false);
+    requestAnimationFrame(() => {
+      const actif = listeDocuments.querySelector('.document.actif .document-ouvrir')
+        || listeDocuments.querySelector('.document-ouvrir');
+      if (actif) { actif.focus({ preventScroll: true }); }
+    });
+  };
+
+  $('#document-courant').addEventListener('click', montrerDocuments);
+  $('#documents-replier').addEventListener('click', () => {
+    replierDocuments(!$('#volet-documents').classList.contains('replie'));
+  });
+  $('#documents-ouvrir').addEventListener('click', () => ouvrirFichiers());
+
+  filtreDocuments.addEventListener('input', majDocuments);
+  filtreDocuments.addEventListener('keydown', (e) => {
+    const premier = listeDocuments.querySelector('.document-ouvrir');
+    if (e.key === 'ArrowDown' && premier) {
+      e.preventDefault();
+      premier.focus();
+    } else if (e.key === 'Enter' && premier) {
+      e.preventDefault();
+      premier.click();
+    } else if (e.key === 'Escape' && filtreDocuments.value) {
+      e.preventDefault();
+      e.stopPropagation();
+      filtreDocuments.value = '';
+      majDocuments();
+    }
+  });
+
+  /* Clavier dans la liste : ↑ ↓ pour passer d'un document à l'autre, Suppr pour
+     le fermer ; Espace active le document au lieu de tourner la page. */
+  listeDocuments.addEventListener('keydown', (e) => {
+    const boutons = [...listeDocuments.querySelectorAll('.document-ouvrir')];
+    const entree = e.target.closest('.document');
+    const courant = entree ? entree.querySelector('.document-ouvrir') : null;
+    const i = boutons.indexOf(courant);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      const j = i + (e.key === 'ArrowDown' ? 1 : -1);
+      if (j >= 0 && j < boutons.length) {
+        boutons[j].focus();
+      } else if (j < 0 && !filtreDocuments.hidden) {
+        filtreDocuments.focus();
+      }
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.stopPropagation();
+    } else if (e.key === 'Delete' && entree) {
+      e.preventDefault();
+      e.stopPropagation();
+      // Le focus suit le document devenu actif, pour enchaîner au clavier.
+      fermerOnglet(entree.dataset.id).then(() => {
+        if (listeDocuments.contains(document.activeElement)) { return; }
+        const actif = listeDocuments.querySelector('.document.actif .document-ouvrir');
+        if (actif) { actif.focus({ preventScroll: true }); }
+      });
+    }
+  });
 
   const basculerTheme = () => {
     const suivant = racine.dataset.theme === 'jour' ? 'nuit' : 'jour';
@@ -6067,7 +6510,7 @@ return exports;
   $('#btn-modifier').addEventListener('click', () => {
     if (corps.classList.contains('edition')) { quitterEdition(true); } else { entrerEdition(); }
   });
-  $('#btn-sommaire').addEventListener('click', () => basculerSommaire());
+  $('#btn-volet').addEventListener('click', () => basculerVolet());
   $('#btn-copier').addEventListener('click', copierMiseEnForme);
   $('#btn-theme').addEventListener('click', basculerTheme);
 
@@ -6481,7 +6924,7 @@ return exports;
         return;
       }
       if (corps.classList.contains('edition')) { quitterEdition(true); return; }
-      if (window.matchMedia && window.matchMedia('(max-width: 1100px)').matches) { basculerSommaire(false); }
+      if (ecranEtroit()) { basculerVolet(false); }
       return;
     }
     if (!etat.pagination.actif || corps.classList.contains('edition')) { return; }
@@ -6510,14 +6953,16 @@ return exports;
     corps.classList.add('lecteur');
     const nomExport = String(EXPORTATION.nom || 'document.md');
     const ongletExport = {
+      id: 'export',
       nom: nomExport,
+      rang: 1,
       contenu: String(EXPORTATION.contenu || ''),
       contenuOrigine: String(EXPORTATION.contenu || ''),
       infoFichier: EXPORTATION.modifieLe ? { modifieLe: EXPORTATION.modifieLe } : null,
       position: null,
     };
     etat.onglets = [ongletExport];
-    etat.ongletActif = nomExport;
+    etat.ongletActif = ongletExport.id;
     etat.contenu = ongletExport.contenu;
     etat.nom = nomExport;
     etat.infoFichier = ongletExport.infoFichier;
@@ -6525,7 +6970,26 @@ return exports;
   let ongletsStockes = null;
   try { ongletsStockes = JSON.parse(lire('plume:onglets') || 'null'); } catch (e) { ongletsStockes = null; }
   if (Array.isArray(ongletsStockes)) {
-    etat.onglets = ongletsStockes.filter((o) => o && o.nom && typeof o.contenu === 'string');
+    // Avant les identifiants, le guide se reconnaissait à son nom.
+    const ids = new Set();
+    etat.onglets = ongletsStockes
+      .filter((o) => o && o.nom && typeof o.contenu === 'string')
+      .map((o) => {
+        let id = typeof o.id === 'string' && o.id ? o.id : '';
+        if (!id && o.nom === NOM_GUIDE && !ids.has(ID_GUIDE)) { id = ID_GUIDE; }
+        if (!id || ids.has(id)) { id = nouvelId(); }
+        ids.add(id);
+        return {
+          id,
+          nom: o.nom,
+          rang: Number.isInteger(o.rang) && o.rang > 1 ? o.rang : 1,
+          contenu: o.contenu,
+          contenuOrigine: typeof o.contenuOrigine === 'string' ? o.contenuOrigine : '',
+          infoFichier: o.infoFichier || null,
+          poignee: null,
+          position: o.position || null,
+        };
+      });
   } else {
     // Migration depuis l'ancien stockage mono-document.
     const ancienNom = lire('plume:nom');
@@ -6534,7 +6998,9 @@ return exports;
       let ancienneInfo = null;
       try { ancienneInfo = JSON.parse(lire('plume:meta') || 'null'); } catch (e) { ancienneInfo = null; }
       etat.onglets.push({
+        id: nouvelId(),
         nom: ancienNom,
+        rang: 1,
         contenu: ancienContenu,
         contenuOrigine: ancienContenu,
         infoFichier: ancienneInfo,
@@ -6542,31 +7008,36 @@ return exports;
       });
     }
   }
-  let ongletGuide = etat.onglets.find((o) => o.nom === NOM_GUIDE);
+  let ongletGuide = ongletParId(ID_GUIDE);
   if (!ongletGuide) {
-    ongletGuide = { nom: NOM_GUIDE, contenu: contenuGuide(), contenuOrigine: '', infoFichier: null, position: null };
+    ongletGuide = {
+      id: ID_GUIDE, nom: NOM_GUIDE, rang: 1, contenu: contenuGuide(), contenuOrigine: '', infoFichier: null, position: null,
+    };
     etat.onglets.unshift(ongletGuide);
   } else if (etat.onglets.indexOf(ongletGuide) !== 0) {
     etat.onglets.splice(etat.onglets.indexOf(ongletGuide), 1);
     etat.onglets.unshift(ongletGuide);
   }
-  if (lire('plume:guide') !== '5') {
+  if (lire('plume:guide') !== '6') {
     ongletGuide.contenu = contenuGuide();
-    ecrire('plume:guide', '5');
+    ecrire('plume:guide', '6');
   }
   const actifStocke = lire('plume:onglet-actif');
-  const ongletInitial = etat.onglets.find((o) => o.nom === actifStocke)
+  // L'onglet actif était mémorisé par son nom avant les identifiants.
+  const ongletInitial = ongletParId(actifStocke)
+    || etat.onglets.find((o) => o.nom === actifStocke)
     || etat.onglets[etat.onglets.length > 1 ? 1 : 0];
-  etat.ongletActif = ongletInitial.nom;
+  etat.ongletActif = ongletInitial.id;
   etat.contenu = ongletInitial.contenu;
   etat.nom = ongletInitial.nom;
   etat.infoFichier = ongletInitial.infoFichier || null;
   }
 
   const grandEcran = !window.matchMedia || window.matchMedia('(min-width: 1101px)').matches;
-  basculerSommaire(grandEcran && lire('plume:sommaire') !== '0');
+  basculerVolet(grandEcran && lire('plume:sommaire') !== '0');
+  replierDocuments(lire('plume:documents-replies') === '1');
   actualiserAstuceTheme();
-  majOnglets();
+  majDocuments();
   rendre();
   persister();
 
