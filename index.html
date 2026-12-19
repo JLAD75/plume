@@ -864,6 +864,16 @@ body.sommaire-ouvert .sommaire { display: block; }
 .page-cadre { max-width: 50.5rem; margin: 0 auto; }
 .doc :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 0.9rem; }
 
+/* Pleine largeur : défilement continu, la feuille occupe tout l'espace libre.
+   Le zoom (propriété zoom) agrandit le texte, qui se recompose dans la largeur. */
+body.mode-large .page {
+  padding: clamp(0.8rem, 2.5vh, 1.6rem) clamp(0.6rem, 1.5vw, 1.25rem) 5.5rem;
+}
+body.mode-large .page-cadre { max-width: none; }
+body.mode-large #cadre-feuille {
+  padding: clamp(1.8rem, 4vh, 3rem) clamp(1.25rem, 2.6vw, 2.75rem) clamp(2.4rem, 5vh, 3.5rem);
+}
+
 /* Modes paginés : feuilles fantômes décoratives sous une fenêtre de colonnes.
    Le zoom est un transform: scale() — la mise en page interne reste stable. */
 body.mode-pagine .page {
@@ -1179,6 +1189,69 @@ body.mode-pagine .pupitre-pages { display: block; }
 body.mode-pagine .pupitre-filet-pages { display: block; }
 
 /* --------------------------------------------------------------------------
+   Recherche dans le document
+   Les occurrences sont peintes par l'API CSS Custom Highlight : aucun nœud
+   n'est ajouté au document.
+   -------------------------------------------------------------------------- */
+.recherche {
+  position: absolute;
+  top: 0.75rem;
+  right: 1.4rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.28rem 0.32rem 0.28rem 0.75rem;
+  border: 1px solid var(--filet);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--carte) 94%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42);
+  animation: recherche-entre 0.16s ease;
+  transition: border-color 0.15s ease;
+}
+.recherche[hidden] { display: none; }
+.recherche:focus-within { border-color: color-mix(in srgb, var(--or) 50%, var(--filet)); }
+[data-theme="jour"] .recherche { box-shadow: 0 14px 40px rgba(70, 60, 40, 0.2); }
+@keyframes recherche-entre {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.recherche-icone { flex: none; width: 15px; height: 15px; color: var(--estompe); }
+.recherche-champ {
+  width: 15.5rem;
+  min-width: 0;
+  height: 30px;
+  padding: 0 0.35rem;
+  border: 0;
+  background: none;
+  color: var(--titre);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+.recherche-champ:focus-visible { outline: none; }
+.recherche-champ::placeholder { color: var(--estompe); }
+.recherche-compteur {
+  min-width: 4.4rem;
+  padding-right: 0.3rem;
+  text-align: right;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sourdine);
+  white-space: nowrap;
+}
+.recherche.sans-resultat .recherche-compteur { color: var(--attention); }
+.recherche-filet { flex: none; width: 1px; height: 18px; margin: 0 0.2rem; background: var(--filet-doux); }
+.recherche .btn { width: 28px; height: 28px; border-radius: 7px; }
+.recherche .btn svg { width: 16px; height: 16px; }
+
+::highlight(plume-trouvailles) { background-color: rgba(210, 164, 95, 0.3); }
+::highlight(plume-trouvaille-active) { background-color: #E7C083; color: #10141C; }
+[data-theme="jour"] ::highlight(plume-trouvailles) { background-color: rgba(214, 158, 46, 0.28); }
+[data-theme="jour"] ::highlight(plume-trouvaille-active) { background-color: #E9B44C; color: #22262F; }
+
+/* --------------------------------------------------------------------------
    Édition en place
    -------------------------------------------------------------------------- */
 body.edition #cadre-feuille {
@@ -1373,6 +1446,15 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
   .onglets { max-width: none; flex: 1; }
   .onglet { max-width: 9rem; }
   .fleche-page { display: none !important; }
+  .recherche { left: 0.6rem; right: 0.6rem; }
+  .recherche-champ { flex: 1; width: auto; }
+  .barre { padding: 0 0.45rem 0 0.8rem; }
+  .barre-actions { gap: 0; }
+  .barre-actions .btn { width: 30px; }
+  .barre-separateur { display: none; }
+}
+@media (max-width: 420px) {
+  .marque-nom { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1384,9 +1466,10 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
    -------------------------------------------------------------------------- */
 @media print {
   body { display: block; overflow: visible; background: #fff; }
-  .barre, .barre-outils, .sommaire, .pupitre, .fleche-page, .voile-depot, .notifications {
+  .barre, .barre-outils, .sommaire, .pupitre, .fleche-page, .voile-depot, .notifications, .recherche {
     display: none !important;
   }
+  ::highlight(plume-trouvailles), ::highlight(plume-trouvaille-active) { background-color: transparent; }
   .atelier { display: block; }
   .page { overflow: visible !important; padding: 0 !important; display: block !important; }
   .page-cadre {
@@ -1440,6 +1523,9 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
     </button>
     <button class="btn actif" id="btn-sommaire" data-astuce="Sommaire" aria-label="Afficher le sommaire" aria-pressed="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+    </button>
+    <button class="btn" id="btn-rechercher" data-astuce="Rechercher — Ctrl+F" aria-label="Rechercher dans le document" aria-pressed="false" aria-controls="recherche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
     </button>
     <span class="barre-separateur" aria-hidden="true"></span>
     <button class="btn" id="btn-copier" data-astuce="Copier la mise en forme" aria-label="Copier la mise en forme">
@@ -1527,6 +1613,22 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
       </div>
     </div>
   </main>
+
+  <div class="recherche" id="recherche" role="search" hidden>
+    <svg class="recherche-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
+    <input class="recherche-champ" id="recherche-champ" type="text" placeholder="Rechercher dans le document" aria-label="Texte recherch&eacute;" autocomplete="off" spellcheck="false">
+    <span class="recherche-compteur" id="recherche-compteur" aria-live="polite"></span>
+    <span class="recherche-filet" aria-hidden="true"></span>
+    <button class="btn" id="recherche-prec" data-astuce="Pr&eacute;c&eacute;dent — Maj+Entr&eacute;e" aria-label="Occurrence pr&eacute;c&eacute;dente" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+    </button>
+    <button class="btn" id="recherche-suiv" data-astuce="Suivant — Entr&eacute;e" aria-label="Occurrence suivante" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <button class="btn" id="recherche-fermer" data-astuce="Fermer — &Eacute;chap" aria-label="Fermer la recherche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
 </div>
 
 <button class="fleche-page fleche-prec" id="fleche-prec" aria-label="Page pr&eacute;c&eacute;dente">
@@ -1540,6 +1642,9 @@ body.edition .doc li.tache input[type="checkbox"] { cursor: pointer; }
   <div class="pupitre-groupe" role="group" aria-label="Mode de lecture">
     <button class="btn actif" data-mode="continu" data-astuce="D&eacute;filement continu" aria-label="D&eacute;filement continu" aria-pressed="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h12"/><rect x="6" y="5.5" width="12" height="13" rx="1.5"/><path d="M9 9.5h6M9 12.5h6"/><path d="M6 21.5h12"/></svg>
+    </button>
+    <button class="btn" data-mode="large" data-astuce="Pleine largeur" aria-label="Pleine largeur" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4v16M21.5 4v16"/><path d="M6 12h12"/><path d="m8.5 9.5-2.5 2.5 2.5 2.5"/><path d="m15.5 9.5 2.5 2.5-2.5 2.5"/></svg>
     </button>
     <button class="btn" data-mode="simple" data-astuce="Une page" aria-label="Une page" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="1.5"/><path d="M9 8h6M9 11h6M9 14h4"/></svg>
@@ -1608,7 +1713,11 @@ Le sommaire, à gauche, est construit à partir des titres du document et suit v
 
 ### Choisir son mode de lecture
 
-Le pupitre, en bas à droite de l'écran, propose trois modes : le **défilement continu**, la **page simple** et la **double page**. En mode page, l'orientation se choisit — **portrait ou paysage** — et l'on tourne les feuillets à la molette, aux flèches <kbd>←</kbd> <kbd>→</kbd> ou avec les boutons latéraux. Le zoom rapproche le document comme le ferait une loupe, sans en changer la composition ; une page agrandie au-delà de l'écran se déplace à la molette. La position de lecture est conservée d'un réglage à l'autre.
+Le pupitre, en bas à droite de l'écran, propose quatre modes : le **défilement continu**, la **pleine largeur**, la **page simple** et la **double page**. La pleine largeur fait défiler le document sur tout l'espace libre de l'écran : les longues phrases et les tableaux larges s'y déploient sans défilement superflu. En mode page, l'orientation se choisit — **portrait ou paysage** — et l'on tourne les feuillets à la molette, aux flèches <kbd>←</kbd> <kbd>→</kbd> ou avec les boutons latéraux. Le zoom rapproche le document comme le ferait une loupe, sans en changer la composition ; une page agrandie au-delà de l'écran se déplace à la molette. En pleine largeur, le texte agrandi se recompose plutôt dans la largeur disponible. La position de lecture est conservée d'un réglage à l'autre.
+
+### Retrouver un passage
+
+La loupe de la barre supérieure, ou <kbd>Ctrl</kbd>+<kbd>F</kbd>, ouvre la recherche. Les occurrences sont surlignées dans tous les modes de lecture, pages comprises : <kbd>Entrée</kbd> mène à la suivante, <kbd>Maj</kbd>+<kbd>Entrée</kbd> revient à la précédente, <kbd>Échap</kbd> referme le panneau. Majuscules et accents n'y comptent pas : « enquete » trouve « Enquête ».
 
 ### Modifier sans rien casser
 
@@ -4587,6 +4696,7 @@ return exports;
     etat.tailleDom = article.getElementsByTagName('*').length;
     if (corps.classList.contains('edition')) { appliquerEdition(); }
     if (etat.pagination.actif) { recompterPages(); }
+    if (recherche.ouverte) { lancerRecherche({ deplacer: false }); }
   };
 
   const actualiserStats = () => {
@@ -4918,6 +5028,9 @@ return exports;
   });
 
   /* --------------------------------------------------------- modes & pagination */
+  const MODES = ['continu', 'large', 'simple', 'double'];
+  const estPagine = (mode = etat.mode) => mode === 'simple' || mode === 'double';
+
   const defilerFenetre = (x, doux) => {
     const comportement = doux && !reduitMotion() ? 'smooth' : 'auto';
     if (typeof fenetre.scrollTo === 'function') {
@@ -5265,8 +5378,9 @@ return exports;
 
   const recalibrer = () => {
     terminerTournage();
-    const pagine = etat.mode !== 'continu';
-    corps.classList.toggle('mode-continu', !pagine);
+    const pagine = estPagine();
+    corps.classList.toggle('mode-continu', etat.mode === 'continu');
+    corps.classList.toggle('mode-large', etat.mode === 'large');
     corps.classList.toggle('mode-simple', etat.mode === 'simple');
     corps.classList.toggle('mode-double', etat.mode === 'double');
     corps.classList.toggle('mode-pagine', pagine);
@@ -5504,9 +5618,10 @@ return exports;
   /* ---------------------------------------------------------------------- zoom
      Le zoom rapproche le document : en continu, la feuille entière est agrandie
      (propriété zoom) ; en paginé, la page est mise à l'échelle par transform,
-     si bien que la composition interne ne bouge jamais. */
+     si bien que la composition interne ne bouge jamais. En pleine largeur, la
+     même propriété zoom agrandit le texte, qui se recompose dans la largeur. */
   const appliquerZoomAffichage = () => {
-    if (etat.mode === 'continu') {
+    if (!estPagine()) {
       pageCadre.style.width = '';
       pageCadre.style.height = '';
       cadre.style.transform = '';
@@ -5518,7 +5633,7 @@ return exports;
     etat.zoom = Math.min(2, Math.max(0.5, Math.round(z * 10) / 10));
     $('#zoom-valeur').textContent = Math.round(etat.zoom * 100) + ' %';
     ecrire('plume:zoom', String(etat.zoom));
-    if (etat.mode === 'continu') { appliquerZoomAffichage(); } else { recalibrer(); }
+    if (estPagine()) { recalibrer(); } else { appliquerZoomAffichage(); }
   };
   $('#zoom-moins').addEventListener('click', () => appliquerZoom(etat.zoom - 0.1));
   $('#zoom-plus').addEventListener('click', () => appliquerZoom(etat.zoom + 0.1));
@@ -5618,7 +5733,9 @@ return exports;
     if (EXPORTATION) { return; }
     rafraichirContenu();
     telecharger(nomSansExtension() + '.html', construireLecteur(), 'text/html;charset=utf-8');
-    const LIBELLES_MODES = { continu: 'défilement continu', simple: 'une page', double: 'double page' };
+    const LIBELLES_MODES = {
+      continu: 'défilement continu', large: 'pleine largeur', simple: 'une page', double: 'double page',
+    };
     notifier('Lecteur autonome téléchargé — il s\'ouvrira en mode ' + LIBELLES_MODES[etat.mode] + '.');
   };
 
@@ -5945,6 +6062,388 @@ return exports;
   $('#btn-copier').addEventListener('click', copierMiseEnForme);
   $('#btn-theme').addEventListener('click', basculerTheme);
 
+  /* ------------------------------------------------------------------ recherche
+     Insensible à la casse, aux accents, aux ligatures (œ, æ) et aux variantes
+     d'apostrophe ; les espaces consécutives comptent pour une. Une occurrence
+     ne franchit jamais la frontière d'un bloc (paragraphe, cellule, titre…).
+     Le surlignage passe par l'API CSS Custom Highlight : le DOM reste intact,
+     si bien que l'édition, la sérialisation et la pagination n'en voient rien. */
+  const panneauRecherche = $('#recherche');
+  const champRecherche = $('#recherche-champ');
+  const compteurRecherche = $('#recherche-compteur');
+  const SURLIGNAGE = !!(window.CSS && CSS.highlights && typeof window.Highlight === 'function');
+  const HORS_RECHERCHE = '.ancre, .bloc-code-entete, .alerte-titre, sup.appel-note, .note-retour, '
+    + '.notes-bas-page-titre, .page-garde, .page-sommaire, .cale-colonne, .cale-remplissage';
+  const BLOCS_RECHERCHE = 'p, li, h1, h2, h3, h4, h5, h6, th, td, pre, blockquote, figcaption, '
+    + 'summary, details, dt, dd, figure, div, section, table, ul, ol';
+  const MAX_TROUVAILLES = 5000;
+  const SEPARATEUR = '\n';
+  const PLIS_SPECIAUX = { 'œ': 'oe', 'æ': 'ae', 'ß': 'ss', '’': "'", '‘': "'", 'ʼ': "'", '‐': '-', '‑': '-' };
+  const recherche = { ouverte: false, trouvailles: [], index: -1, limite: false };
+  const plis = new Map();
+
+  const plierCaractere = (c) => {
+    let pli = plis.get(c);
+    if (pli === undefined) {
+      if (/\s/.test(c)) {
+        pli = ' ';
+      } else {
+        const bas = c.toLowerCase();
+        pli = PLIS_SPECIAUX[bas] || bas.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+      plis.set(c, pli);
+    }
+    return pli;
+  };
+
+  const plierRequete = (texte) => {
+    let pli = '';
+    for (const c of texte) {
+      const p = plierCaractere(c);
+      if (p === ' ' && pli.endsWith(' ')) { continue; }
+      pli += p;
+    }
+    return pli;
+  };
+
+  /* Texte plié du document, avec pour chaque caractère son nœud et son offset
+     d'origine (-1 pour les séparateurs de blocs). */
+  const indexerDocument = () => {
+    const noeuds = [];
+    const carteNoeud = [];
+    const carteOffset = [];
+    const caracteres = [];
+    let dernier = SEPARATEUR;
+    let blocCourant = null;
+    const pousser = (pli, n, k) => {
+      for (let j = 0; j < pli.length; j += 1) {
+        const c = pli[j];
+        if (c === ' ' && (dernier === ' ' || dernier === SEPARATEUR)) { continue; }
+        caracteres.push(c);
+        carteNoeud.push(n);
+        carteOffset.push(k);
+        dernier = c;
+      }
+    };
+    const separer = () => {
+      if (dernier !== SEPARATEUR) {
+        caracteres.push(SEPARATEUR);
+        carteNoeud.push(-1);
+        carteOffset.push(-1);
+        dernier = SEPARATEUR;
+      }
+    };
+    const marcheur = document.createTreeWalker(article, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode: (noeud) => {
+        if (noeud.nodeType === Node.TEXT_NODE) { return NodeFilter.FILTER_ACCEPT; }
+        if (noeud.matches(HORS_RECHERCHE)) { return NodeFilter.FILTER_REJECT; }
+        return noeud.nodeName === 'BR' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      },
+    });
+    while (marcheur.nextNode()) {
+      const noeud = marcheur.currentNode;
+      if (noeud.nodeType !== Node.TEXT_NODE) {
+        separer();
+        continue;
+      }
+      const bloc = noeud.parentElement.closest(BLOCS_RECHERCHE);
+      const blocLocal = bloc && article.contains(bloc) ? bloc : article;
+      if (blocLocal !== blocCourant) {
+        separer();
+        blocCourant = blocLocal;
+      }
+      const valeur = noeud.nodeValue;
+      const n = noeuds.length;
+      noeuds.push(noeud);
+      for (let k = 0; k < valeur.length; k += 1) {
+        pousser(plierCaractere(valeur[k]), n, k);
+      }
+    }
+    return { texte: caracteres.join(''), noeuds, carteNoeud, carteOffset };
+  };
+
+  /* L'index est gardé tant que le panneau est ouvert et que le document ne
+     bouge pas : un observateur l'invalide à la moindre mutation (frappe,
+     commande d'édition, nouveau rendu). */
+  let indexMemorise = null;
+  const observateurDocument = new MutationObserver(() => { indexMemorise = null; });
+  const indexDocument = () => {
+    if (observateurDocument.takeRecords().length) { indexMemorise = null; }
+    if (!indexMemorise) { indexMemorise = indexerDocument(); }
+    return indexMemorise;
+  };
+
+  const effacerSurlignage = () => {
+    if (!SURLIGNAGE) { return; }
+    CSS.highlights.delete('plume-trouvailles');
+    CSS.highlights.delete('plume-trouvaille-active');
+  };
+
+  const peindreSurlignage = () => {
+    if (!SURLIGNAGE) { return; }
+    const toutes = new Highlight();
+    recherche.trouvailles.forEach((r) => toutes.add(r));
+    CSS.highlights.set('plume-trouvailles', toutes);
+    const active = recherche.trouvailles[recherche.index];
+    if (active) {
+      const surbrillance = new Highlight(active);
+      surbrillance.priority = 1;
+      CSS.highlights.set('plume-trouvaille-active', surbrillance);
+    } else {
+      CSS.highlights.delete('plume-trouvaille-active');
+    }
+  };
+
+  const majCompteur = () => {
+    const n = recherche.trouvailles.length;
+    const requete = champRecherche.value;
+    if (!plierRequete(requete).trim()) {
+      compteurRecherche.textContent = '';
+    } else if (!n) {
+      compteurRecherche.textContent = 'Aucun résultat';
+    } else {
+      compteurRecherche.textContent = (recherche.index + 1) + ' / ' + n + (recherche.limite ? '+' : '');
+    }
+    panneauRecherche.classList.toggle('sans-resultat', !n && !!plierRequete(requete).trim());
+    $('#recherche-prec').disabled = n < 2;
+    $('#recherche-suiv').disabled = n < 2;
+  };
+
+  const rectDe = (plage) => {
+    const rects = plage.getClientRects();
+    return rects.length ? rects[0] : plage.getBoundingClientRect();
+  };
+
+  /* Position d'une occurrence dans la fenêtre de colonnes, en pixels locaux. */
+  const abscisseLocale = (rect) => {
+    const z = etat.zoom || 1;
+    return (rect.left - fenetre.getBoundingClientRect().left) / z + fenetre.scrollLeft;
+  };
+
+  /* Première occurrence à partir de la position de lecture. */
+  const indexProche = () => {
+    const t = recherche.trouvailles;
+    if (etat.pagination.actif) {
+      const p = etat.pagination;
+      const debutVue = p.vue * p.perVue * p.pas;
+      for (let i = 0; i < t.length; i += 1) {
+        const rect = rectDe(t[i]);
+        if ((rect.width || rect.height) && abscisseLocale(rect) + 1 >= debutVue) { return i; }
+      }
+      return 0;
+    }
+    const haut = page.getBoundingClientRect().top;
+    for (let i = 0; i < t.length; i += 1) {
+      const rect = rectDe(t[i]);
+      if ((rect.width || rect.height) && rect.bottom > haut + 4) { return i; }
+    }
+    return 0;
+  };
+
+  const lancerRecherche = ({ deplacer = true, depuis = null } = {}) => {
+    const requete = plierRequete(champRecherche.value);
+    recherche.trouvailles = [];
+    recherche.index = -1;
+    recherche.limite = false;
+    if (requete.trim()) {
+      const index = indexDocument();
+      let pos = index.texte.indexOf(requete);
+      while (pos !== -1) {
+        if (recherche.trouvailles.length >= MAX_TROUVAILLES) {
+          recherche.limite = true;
+          break;
+        }
+        const fin = pos + requete.length - 1;
+        const nDebut = index.carteNoeud[pos];
+        const nFin = index.carteNoeud[fin];
+        if (nDebut >= 0 && nFin >= 0) {
+          const plage = document.createRange();
+          plage.setStart(index.noeuds[nDebut], index.carteOffset[pos]);
+          plage.setEnd(index.noeuds[nFin], index.carteOffset[fin] + 1);
+          recherche.trouvailles.push(plage);
+        }
+        pos = index.texte.indexOf(requete, pos + requete.length);
+      }
+    }
+    const t = recherche.trouvailles;
+    if (t.length) {
+      // En affinant la requête, on reste sur l'occurrence courante si possible.
+      let i = -1;
+      if (depuis && article.contains(depuis.startContainer)) {
+        i = t.findIndex((r) => r.compareBoundaryPoints(Range.START_TO_START, depuis) >= 0);
+      }
+      recherche.index = i >= 0 ? i : indexProche();
+    }
+    peindreSurlignage();
+    majCompteur();
+    if (deplacer && t.length) { montrerTrouvaille(); }
+  };
+
+  /* Ramène un rectangle (coordonnées de l'écran) dans la partie visible d'un
+     conteneur défilant ; z convertit les pixels écran en pixels locaux. */
+  const amenerDansVue = (conteneur, rect, z, marges) => {
+    const c = conteneur.getBoundingClientRect();
+    const haut = c.top + marges.haut;
+    const bas = c.top + Math.min(c.height, conteneur.clientHeight * z) - marges.bas;
+    const gauche = c.left + marges.cote;
+    const droite = c.left + Math.min(c.width, conteneur.clientWidth * z) - marges.cote;
+    let dy = 0;
+    let dx = 0;
+    if (rect.top < haut || rect.bottom > bas) { dy = rect.top - (c.top + (bas - c.top) * marges.repere); }
+    if (rect.left < gauche || rect.right > droite) { dx = rect.left - (c.left + (droite - c.left) * 0.35); }
+    if (!dx && !dy) { return; }
+    conteneur.scrollTo({
+      top: conteneur.scrollTop + dy / z,
+      left: conteneur.scrollLeft + dx / z,
+      behavior: 'instant',
+    });
+  };
+
+  const montrerTrouvaille = () => {
+    const plage = recherche.trouvailles[recherche.index];
+    if (!plage) { return; }
+    const depart = plage.startContainer.parentElement;
+    if (!depart) { return; }
+    // Une occurrence dans un <details> replié : on le déplie, comme le navigateur.
+    let deplie = false;
+    const resume = depart.closest('summary');
+    for (let d = depart.closest('details'); d && article.contains(d); d = d.parentElement.closest('details')) {
+      if (!d.open && !(resume && resume.parentElement === d)) {
+        d.open = true;
+        deplie = true;
+      }
+    }
+    if (deplie && etat.pagination.actif) { recompterPages(); }
+    const z = etat.zoom || 1;
+    // Cadres défilables internes (blocs de code, tableaux) : du plus proche au plus lointain.
+    for (let el = depart; el && el !== article; el = el.parentElement) {
+      if (el.matches('pre, .table-defile')
+        && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) {
+        amenerDansVue(el, rectDe(plage), z, { haut: 8, bas: 8, cote: 24, repere: 0.35 });
+      }
+    }
+    const rect = rectDe(plage);
+    const marges = { haut: 64, bas: 96, cote: 24, repere: 0.35 };
+    if (etat.pagination.actif) {
+      const p = etat.pagination;
+      const x = abscisseLocale(rect);
+      const vue = Math.floor(Math.max(0, x + 1) / (p.pas * p.perVue));
+      if (vue !== p.vue) { allerVersVue(vue); }
+      // Page agrandie au-delà de l'écran : on y amène l'occurrence.
+      if (page.scrollHeight > page.clientHeight + 8 || page.scrollWidth > page.clientWidth + 8) {
+        const decalage = (x - p.vue * p.pas * p.perVue) * z;
+        const gauche = fenetre.getBoundingClientRect().left + decalage;
+        const cible = {
+          top: rect.top, bottom: rect.bottom, left: gauche, right: gauche + rect.width,
+        };
+        amenerDansVue(page, cible, 1, marges);
+      }
+    } else {
+      amenerDansVue(page, rect, 1, marges);
+    }
+  };
+
+  const allerTrouvaille = (sens) => {
+    const n = recherche.trouvailles.length;
+    if (!n) { return; }
+    recherche.index = (recherche.index + sens + n) % n;
+    peindreSurlignage();
+    majCompteur();
+    montrerTrouvaille();
+  };
+
+  const majBoutonRechercher = () => {
+    const bouton = $('#btn-rechercher');
+    bouton.classList.toggle('actif', recherche.ouverte);
+    bouton.setAttribute('aria-pressed', String(recherche.ouverte));
+  };
+
+  const ouvrirRecherche = () => {
+    const sel = window.getSelection();
+    const choisi = sel && !sel.isCollapsed && sel.rangeCount && article.contains(sel.anchorNode)
+      ? sel.toString().trim() : '';
+    if (choisi && choisi.length <= 120 && !/\n/.test(choisi)) { champRecherche.value = choisi; }
+    if (!recherche.ouverte) {
+      recherche.ouverte = true;
+      observateurDocument.observe(article, { childList: true, subtree: true, characterData: true });
+      panneauRecherche.hidden = false;
+      majBoutonRechercher();
+      lancerRecherche({ deplacer: !!plierRequete(champRecherche.value).trim() });
+    } else if (choisi) {
+      lancerRecherche();
+    }
+    champRecherche.focus();
+    champRecherche.select();
+  };
+
+  const fermerRecherche = () => {
+    if (!recherche.ouverte) { return; }
+    clearTimeout(minuterieRecherche);
+    recherchePendante = null;
+    const active = recherche.trouvailles[recherche.index];
+    recherche.ouverte = false;
+    recherche.trouvailles = [];
+    recherche.index = -1;
+    observateurDocument.disconnect();
+    indexMemorise = null;
+    panneauRecherche.hidden = true;
+    panneauRecherche.classList.remove('sans-resultat');
+    effacerSurlignage();
+    majBoutonRechercher();
+    if (corps.classList.contains('edition')) {
+      // En modification, l'occurrence devient la sélection : on peut la retoucher.
+      article.focus();
+      if (active && article.contains(active.startContainer)) {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(active);
+      }
+    } else {
+      page.focus({ preventScroll: true });
+    }
+  };
+
+  /* Frappe dans le champ : recherche différée de quelques millisecondes. Une
+     touche Entrée arrivée avant échéance déclenche la recherche en attente au
+     lieu de sauter à l'occurrence suivante. */
+  let minuterieRecherche = 0;
+  let recherchePendante = null;
+  const planifierRecherche = (options, delai) => {
+    clearTimeout(minuterieRecherche);
+    recherchePendante = options;
+    minuterieRecherche = setTimeout(() => {
+      recherchePendante = null;
+      lancerRecherche(options);
+    }, delai);
+  };
+  champRecherche.addEventListener('input', () => {
+    const depuis = recherche.trouvailles[recherche.index] || null;
+    planifierRecherche({ depuis }, etat.tailleDom > 4000 ? 180 : 60);
+  });
+  champRecherche.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') { return; }
+    e.preventDefault();
+    if (recherchePendante) {
+      clearTimeout(minuterieRecherche);
+      const options = recherchePendante;
+      recherchePendante = null;
+      lancerRecherche(options);
+      return;
+    }
+    allerTrouvaille(e.shiftKey ? -1 : 1);
+  });
+  article.addEventListener('input', () => {
+    if (!recherche.ouverte) { return; }
+    const depuis = recherche.trouvailles[recherche.index] || null;
+    planifierRecherche({ deplacer: false, depuis }, 400);
+  });
+  $('#recherche-prec').addEventListener('click', () => allerTrouvaille(-1));
+  $('#recherche-suiv').addEventListener('click', () => allerTrouvaille(1));
+  $('#recherche-fermer').addEventListener('click', fermerRecherche);
+  $('#btn-rechercher').addEventListener('click', () => {
+    if (recherche.ouverte) { fermerRecherche(); } else { ouvrirRecherche(); }
+  });
+
   /* ------------------------------------------------------------------ raccourcis */
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey) {
@@ -5955,10 +6454,23 @@ return exports;
         if (corps.classList.contains('edition')) { quitterEdition(true); } else { entrerEdition(); }
       }
       if (touche === 's') { e.preventDefault(); exporterMarkdown(); }
+      if (touche === 'f') { e.preventDefault(); ouvrirRecherche(); }
+      if (touche === 'g' && recherche.ouverte) { e.preventDefault(); allerTrouvaille(e.shiftKey ? -1 : 1); }
+      return;
+    }
+    if (e.key === 'F3') {
+      e.preventDefault();
+      if (recherche.ouverte) { allerTrouvaille(e.shiftKey ? -1 : 1); } else { ouvrirRecherche(); }
       return;
     }
     if (e.key === 'Escape') {
       fermerMenu();
+      // Échap ferme d'abord la recherche, sauf en pleine frappe dans le document.
+      if (recherche.ouverte
+        && (panneauRecherche.contains(document.activeElement) || !corps.classList.contains('edition'))) {
+        fermerRecherche();
+        return;
+      }
       if (corps.classList.contains('edition')) { quitterEdition(true); return; }
       if (window.matchMedia && window.matchMedia('(max-width: 1100px)').matches) { basculerSommaire(false); }
       return;
@@ -6029,9 +6541,9 @@ return exports;
     etat.onglets.splice(etat.onglets.indexOf(ongletGuide), 1);
     etat.onglets.unshift(ongletGuide);
   }
-  if (lire('plume:guide') !== '4') {
+  if (lire('plume:guide') !== '5') {
     ongletGuide.contenu = contenuGuide();
-    ecrire('plume:guide', '4');
+    ecrire('plume:guide', '5');
   }
   const actifStocke = lire('plume:onglet-actif');
   const ongletInitial = etat.onglets.find((o) => o.nom === actifStocke)
@@ -6056,7 +6568,7 @@ return exports;
   etat.zoom = Number.isFinite(zoomSource) ? Math.min(2, Math.max(0.5, zoomSource)) : 1;
   $('#zoom-valeur').textContent = Math.round(etat.zoom * 100) + ' %';
   const modeSource = EXPORTATION ? EXPORTATION.mode : lire('plume:mode');
-  appliquerMode(['continu', 'simple', 'double'].includes(modeSource) ? modeSource : 'continu');
+  appliquerMode(MODES.includes(modeSource) ? modeSource : 'continu');
   appliquerZoomAffichage();
 })();
 </script>
