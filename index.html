@@ -5926,7 +5926,7 @@ return exports;
      Fenêtre de choix : boutons décrits par { valeur, libelle, principal }.
      Entrée active le bouton qui a le focus (le principal à l'ouverture), Échap
      ou un clic sur le voile renvoie la valeur d'annulation. */
-  const demander = ({ titre, message, choix, annulation = null }) => new Promise((resoudre) => {
+  const afficherModale = ({ titre, message, choix, annulation = null }) => new Promise((resoudre) => {
     const voile = $('#voile-modale');
     const actions = $('#modale-actions');
     $('#modale-titre').textContent = titre;
@@ -5968,6 +5968,16 @@ return exports;
     document.addEventListener('keydown', surTouche, true);
     (principal || actions.lastElementChild).focus();
   });
+
+  /* Une seule fenêtre à la fois : une question posée pendant qu'une autre est
+     affichée (Ctrl+O pendant une confirmation de fermeture, par exemple)
+     attend son tour au lieu de remplacer ses boutons. */
+  let fileModales = Promise.resolve();
+  const demander = (options) => {
+    const tour = fileModales.then(() => afficherModale(options));
+    fileModales = tour.catch(() => {});
+    return tour;
+  };
 
   const confirmer = ({ titre, message, action = 'Confirmer' }) => demander({
     titre,
@@ -6176,14 +6186,16 @@ return exports;
     return onglet;
   };
 
-  const remplacerContenu = (onglet, contenu, { poignee = null, modifieLe = null } = {}) => {
+  const remplacerContenu = (onglet, contenu, options = {}) => {
     // Sortir d'abord de la modification : sa sauvegarde écraserait le nouveau contenu.
     if (corps.classList.contains('edition')) { quitterEdition(true); }
     onglet.contenu = contenu;
     onglet.contenuOrigine = contenu;
-    onglet.infoFichier = modifieLe ? { modifieLe } : null;
+    onglet.infoFichier = options.modifieLe ? { modifieLe: options.modifieLe } : null;
     onglet.position = null;
-    if (poignee) { onglet.poignee = poignee; }
+    // Une ouverture dit toujours d'où vient le contenu, poignée ou non : celle de
+    // l'ancien fichier ne doit pas lui survivre. L'actualisation n'en dit rien.
+    if ('poignee' in options) { onglet.poignee = options.poignee || null; }
     activerOnglet(onglet.id, { forcer: true });
   };
 
@@ -6210,22 +6222,29 @@ return exports;
       notifier('« ' + libelleDe(ajouterOnglet(nom, contenu, options)) + ' » ouvert.');
       return;
     }
+    // Le même fichier sur le disque passe avant tout : c'est son onglet qu'on
+    // met à jour, même si un autre onglet affiche déjà ce contenu.
     const memeFichier = await chercherMemeFichier(homonymes, options.poignee);
-    const identique = homonymes.find((o) => contenuDe(o) === contenu);
+    if (memeFichier && contenuDe(memeFichier) === contenu) {
+      activerOnglet(memeFichier.id);
+      notifier('« ' + libelleDe(memeFichier) + ' » est déjà ouvert et à jour.');
+      return;
+    }
+    if (memeFichier && !estModifie(memeFichier)) {
+      remplacerContenu(memeFichier, contenu, options);
+      notifier('« ' + libelleDe(memeFichier) + ' » mis à jour depuis le disque.');
+      return;
+    }
+    const identique = memeFichier ? null : homonymes.find((o) => contenuDe(o) === contenu);
     if (identique) {
       if (options.poignee && !identique.poignee) { identique.poignee = options.poignee; }
       activerOnglet(identique.id);
       majDocuments();
-      notifier('« ' + libelleDe(identique) + ' » est déjà ouvert' + (memeFichier === identique ? ' et à jour.' : '.'));
+      notifier('« ' + libelleDe(identique) + ' » est déjà ouvert.');
       return;
     }
     const cible = memeFichier || homonymes.find((o) => o.id === etat.ongletActif) || homonymes[0];
     const modifie = estModifie(cible);
-    if (memeFichier && !modifie) {
-      remplacerContenu(cible, contenu, options);
-      notifier('« ' + libelleDe(cible) + ' » mis à jour depuis le disque.');
-      return;
-    }
     const lignes = [memeFichier
       ? 'C\'est le même fichier, dans une version différente de celle affichée.'
       : 'Le fichier choisi porte le même nom mais son contenu diffère : nouvelle version, ou autre document ?'];
@@ -6277,6 +6296,9 @@ return exports;
     const onglet = ongletParId(id);
     if (!onglet || estGuide(onglet)) { return; }
     const libelle = libelleDe(onglet);
+    // La sauvegarde de la frappe est différée : on la force avant de juger si
+    // le document est modifié. Une annulation laisse l'édition en cours.
+    if (id === etat.ongletActif) { rafraichirContenu(); }
     if (estModifie(onglet)) {
       const accord = await confirmer({
         titre: 'Fermer « ' + libelle + ' » ?',
